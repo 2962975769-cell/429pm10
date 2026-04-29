@@ -1,0 +1,229 @@
+{% extends "base.html" %}
+
+{% block page_title %}代码优化分析报告{% endblock %}
+
+{% block content %}
+        <!-- 总体评级 -->
+        <section class="rating-section">
+            <div class="rating-card rating-{{ report.rating.grade.lower() }}">
+                <div class="rating-grade">{{ report.rating.grade }}</div>
+                <div class="rating-desc">{{ report.rating.description }}</div>
+            </div>
+            <div class="summary-stats">
+                <div class="stat-card">
+                    <div class="stat-value">{{ report.total_issues }}</div>
+                    <div class="stat-label">总问题数</div>
+                </div>
+                <div class="stat-card critical">
+                    <div class="stat-value">{{ report.statistics.by_severity.critical }}</div>
+                    <div class="stat-label">严重问题</div>
+                </div>
+                <div class="stat-card high">
+                    <div class="stat-value">{{ report.statistics.by_severity.high }}</div>
+                    <div class="stat-label">高危问题</div>
+                </div>
+                <div class="stat-card medium">
+                    <div class="stat-value">{{ report.statistics.by_severity.medium }}</div>
+                    <div class="stat-label">中等问题</div>
+                </div>
+                <div class="stat-card low">
+                    <div class="stat-value">{{ report.statistics.by_severity.low }}</div>
+                    <div class="stat-label">轻微问题</div>
+                </div>
+            </div>
+        </section>
+        
+        <!-- 问题分类统计 -->
+        <section class="section">
+            <h2 class="section-title">问题分类统计</h2>
+            <div class="category-grid">
+                <div class="category-card">
+                    <div class="category-icon">⚡</div>
+                    <div class="category-name">性能问题</div>
+                    <div class="category-count">{{ report.statistics.by_category.performance | default(0) }}</div>
+                </div>
+                <div class="category-card">
+                    <div class="category-icon">🔧</div>
+                    <div class="category-name">资源泄漏</div>
+                    <div class="category-count">{{ report.statistics.by_category.resource_leak | default(0) }}</div>
+                </div>
+                <div class="category-card">
+                    <div class="category-icon">⚠️</div>
+                    <div class="category-name">潜在错误</div>
+                    <div class="category-count">{{ report.statistics.by_category.error | default(0) }}</div>
+                </div>
+                <div class="category-card">
+                    <div class="category-icon">📝</div>
+                    <div class="category-name">代码质量</div>
+                    <div class="category-count">{{ report.statistics.by_category.code_quality | default(0) }}</div>
+                </div>
+            </div>
+        </section>
+        
+        <!-- 问题列表 -->
+        <section class="section">
+            <h2 class="section-title">问题详情</h2>
+            <div class="issues-container">
+                {% if report.issues %}
+                    {% for issue in report.issues %}
+                        {% set issue_id = 'issue-' ~ loop.index0 %}
+                        <div class="issue-card severity-{{ issue.severity }}" id="{{ issue_id }}">
+                            <div class="issue-header" onclick="toggleIssue('{{ issue_id }}')">
+                                <div class="issue-badge severity-{{ issue.severity }}">
+                                    {{ severity_labels.get(issue.severity, issue.severity) }}
+                                </div>
+                                <div class="issue-info">
+                                    <div class="issue-category">{{ category_labels.get(issue.category, issue.category) }}</div>
+                                    <div class="issue-message">{{ issue.message | e }}</div>
+                                </div>
+                                <div class="issue-location">
+                                    第 {{ issue.line_number }} 行
+                                </div>
+                                <div class="issue-toggle">▼</div>
+                            </div>
+                            <div class="issue-details" id="{{ issue_id }}-details">
+                                <div class="detail-section">
+                                    <h4>问题说明</h4>
+                                    <p>{{ issue.explanation | e }}</p>
+                                </div>
+                                <div class="detail-section">
+                                    <h4>优化建议</h4>
+                                    <p>{{ issue.suggestion | e }}</p>
+                                </div>
+                                {% if issue.code_snippet %}
+                                <div class="detail-section">
+                                    <h4>问题代码</h4>
+                                    <pre class="code-block">{{ issue.code_snippet | e }}</pre>
+                                </div>
+                                {% endif %}
+                                {% if issue.optimized_code %}
+                                <div class="detail-section">
+                                    <h4>优化后代码</h4>
+                                    <pre class="code-block optimized">{{ issue.optimized_code | e }}</pre>
+                                </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                    {% endfor %}
+                {% else %}
+                <div class="no-issues">
+                    <div class="no-issues-icon">✨</div>
+                    <p>太棒了！未发现任何问题</p>
+                </div>
+                {% endif %}
+            </div>
+        </section>
+        
+        <!-- 优化建议 -->
+        {% if report.suggestions %}
+        <section class="section">
+            <h2 class="section-title">优化建议</h2>
+            <div class="suggestions-container">
+                {% for suggestion in report.suggestions %}
+                <div class="suggestion-card">
+                    <div class="suggestion-title">{{ suggestion.title | default('建议') | e }}</div>
+                    <div class="suggestion-content">
+                        {% if suggestion.problem %}
+                        <p><strong>问题:</strong> {{ suggestion.problem | e }}</p>
+                        {% endif %}
+                        {% if suggestion.solution %}
+                        <p><strong>解决方案:</strong> {{ suggestion.solution | e }}</p>
+                        {% endif %}
+                        {% if suggestion.expected_benefit %}
+                        <p><strong>预期收益:</strong> {{ suggestion.expected_benefit | e }}</p>
+                        {% endif %}
+                        {% if suggestion.implementation_difficulty %}
+                        <p><strong>实现难度:</strong> {{ suggestion.implementation_difficulty | e }}</p>
+                        {% endif %}
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </section>
+        {% endif %}
+        
+        <!-- 复杂度分析 -->
+        {% if report.complexity_metrics %}
+        {% set basic = report.complexity_metrics.basic_metrics | default({}) %}
+        {% set complexity = report.complexity_metrics.complexity_metrics | default({}) %}
+        {% set structure = report.complexity_metrics.structure_metrics | default({}) %}
+        {% set rating = report.complexity_metrics.rating | default({}) %}
+        <section class="section">
+            <h2 class="section-title">复杂度分析</h2>
+            <div class="complexity-grid">
+                <div class="complexity-card">
+                    <h4>基础指标</h4>
+                    <ul>
+                        <li>总行数: {{ basic.total_lines | default(0) }}</li>
+                        <li>代码行: {{ basic.code_lines | default(0) }}</li>
+                        <li>注释行: {{ basic.comment_lines | default(0) }}</li>
+                        <li>空行: {{ basic.blank_lines | default(0) }}</li>
+                    </ul>
+                </div>
+                <div class="complexity-card">
+                    <h4>复杂度指标</h4>
+                    <ul>
+                        <li>圈复杂度: {{ complexity.cyclomatic_complexity | default(0) }}</li>
+                        <li>认知复杂度: {{ complexity.cognitive_complexity | default(0) }}</li>
+                        <li>最大嵌套深度: {{ complexity.max_nesting_depth | default(0) }}</li>
+                        <li>平均嵌套深度: {{ complexity.average_nesting_depth | default(0) }}</li>
+                    </ul>
+                </div>
+                <div class="complexity-card">
+                    <h4>结构指标</h4>
+                    <ul>
+                        <li>函数数: {{ structure.total_functions | default(0) }}</li>
+                        <li>类数: {{ structure.total_classes | default(0) }}</li>
+                        <li>循环数: {{ structure.total_loops | default(0) }}</li>
+                        <li>条件数: {{ structure.total_conditionals | default(0) }}</li>
+                    </ul>
+                </div>
+                <div class="complexity-card">
+                    <h4>可维护性评级</h4>
+                    <div class="rating-display">
+                        <span class="rating-grade">{{ rating.complexity_rating | default('N/A') }}</span>
+                        <span class="rating-score">{{ rating.maintainability_index | default(0) }}</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+        {% endif %}
+        
+        <!-- 模式分析 -->
+        {% if report.pattern_analysis %}
+        {% set patterns = report.pattern_analysis.patterns | default([]) %}
+        {% set quality = report.pattern_analysis.quality_score | default({}) %}
+        <section class="section">
+            <h2 class="section-title">模式分析</h2>
+            
+            {% if quality %}
+            <div class="quality-summary">
+                <div class="quality-score">
+                    <span class="score-value">{{ quality.score | default(0) }}</span>
+                    <span class="score-label">质量分数</span>
+                </div>
+                <div class="quality-grade">
+                    <span class="grade-value">{{ quality.grade | default('N/A') }}</span>
+                    <span class="grade-label">{{ quality.description | default('') | e }}</span>
+                </div>
+            </div>
+            {% endif %}
+            
+            {% if patterns %}
+            <div class="patterns-container">
+                <h4>检测到的模式</h4>
+                {% for pattern in patterns %}
+                {% set icon = '⚠️' if pattern.is_antipattern else '✅' %}
+                <div class="pattern-card">
+                    <span class="pattern-icon">{{ icon }}</span>
+                    <div class="pattern-info">
+                        <div class="pattern-name">{{ pattern.name | default('') | e }}</div>
+                        <div class="pattern-desc">{{ pattern.description | default('') | e }}</div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% endif %}
+        </section>
+        {% endif %}
+{% endblock %}
