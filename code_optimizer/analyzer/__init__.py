@@ -6,5 +6,6 @@
 """
 
 from code_optimizer.analyzer.static_analyzer import StaticAnalyzer
+from code_optimizer.code_analyzer import CodeAnalyzer
 
-__all__ = ['StaticAnalyzer']
+__all__ = ['StaticAnalyzer', 'CodeAnalyzer']

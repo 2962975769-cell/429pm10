@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}代码优化分析报告{% endblock %}</title>
+    <style>
+{% include 'styles.css' %}
+    </style>
+</head>
+<body>
+    <div class="container">
+        {% block header %}
+        <header class="header">
+            <div class="header-content">
+                <h1>{% block page_title %}代码优化分析报告{% endblock %}</h1>
+                <p class="subtitle">智能代码优化助手</p>
+            </div>
+            <div class="header-meta">
+                <p><strong>文件:</strong> {{ report.file_path | e }}</p>
+                <p><strong>生成时间:</strong> {{ report.generated_at | e }}</p>
+            </div>
+        </header>
+        {% endblock %}
+        
+        {% block content %}{% endblock %}
+        
+        {% block footer %}
+        <footer class="footer">
+            <p>智能代码优化助手 v1.0.0</p>
+            <p>通过静态代码分析和机器学习技术提升代码质量</p>
+        </footer>
+        {% endblock %}
+    </div>
+    
+    <script>
+{% include 'scripts.js' %}
+    </script>
+</body>
+</html>
